@@ -1,16 +1,17 @@
 {
   "name": "noto",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check lib/focus-store.js && node --check public/dashboard.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "A calm, local-first focus timer and progress dashboard.",
   "dependencies": {
-    "express": "^5.1.0",
-    "inspirational-quotes": "^2.0.1"
+    "express": "^5.1.0"
   }
 }
