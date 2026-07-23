@@ -1,14 +1,15 @@
 {
   "name": "noto",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "A focused, session-based productivity tracker.",
   "dependencies": {
     "express": "^5.1.0",
     "inspirational-quotes": "^2.0.1"

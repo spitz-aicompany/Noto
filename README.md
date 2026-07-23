@@ -1,66 +1,84 @@
 # Noto
 
-Noto is a minimalist productivity timer and focus tracker built for students, deep workers, and anyone looking to level up their consistency.
+Noto is a focused, session-based productivity tracker. Its single dashboard combines a persistent timer with daily progress, averages, streaks, ranks, targets, and a 14-day activity history.
 
-🎯 Track your sessions  
-⏳ Watch your progress grow  
-🏆 Unlock levels based on total focused hours  
-📈 View activity streaks and daily averages  
-💬 Get daily motivation quotes  
-💎 Climb from Iron to Unobtainium
+## What it does
 
----
+- Starts, pauses, resumes, finishes, and cancels focus sessions from the dashboard
+- Restores an active or paused timer after a browser refresh
+- Persists completed sessions to a local JSON file
+- Calculates today’s focus, lifetime totals, 7- and 30-day daily averages, all-time average, current and best streaks, rank progress, and target progress
+- Shows a 14-day activity chart and recent session history
+- Lets you update the lifetime focus target
+- Provides server- and client-side validation with visible error states
+- Uses atomic file replacement to avoid partially written JSON
 
-## 🚀 Features
+## Requirements
 
-- **Timer & Session Tracker**  
-  Log your focused work time by sessions.
+- Node.js 20 or newer
+- npm
 
-- **Dynamic Rank System**  
-  Progress through ranks like *Iron → Diamond → Unobtainium* based on total hours.
-
-- **Activity Insights**  
-  See your 7-day, 30-day, and all-time average focus stats.
-
-- **Motivational Quotes**  
-  Random inspirational quotes keep you going every day.
-
-- **Streaks**  
-  Maintain your daily momentum with streak counters.
-
----
-
-## 🛠 Tech Stack
-
-- **Frontend**: HTML, CSS (Bootstrap 5), Vanilla JS  
-- **Backend**: Node.js, Express  
-- **Live Stats**: JSON storage + custom dashboard  
-- **Extras**: Inspirational Quotes from [`inspirational-quotes`](https://www.npmjs.com/package/inspirational-quotes)
-
----
-
-## 📦 Installation
+## Run locally
 
 ```bash
-git clone https://github.com/yourusername/noto.git
-cd noto
 npm install
-node server.js
+npm start
 ```
-Then open http://localhost:3000 in your browser.
 
-## ✨ Screenshots
-<!-- Optionally add screenshots or SVG of the dashboard -->
+Open [http://localhost:3000](http://localhost:3000). The legacy `/timer.html` route redirects to the dashboard because the timer is now integrated there.
 
-## 🧠 Future Plans
-- Electron desktop version
-- Telegram login & sync
-- GitHub-style activity heatmap
-- Real-time peer study with WebRTC
-- Cloud sync (optional)
+Completed sessions are stored in `stats.json`. Noto keeps the repository’s original 14-hour total as `legacyTotalSeconds`; new session history and time are added to that baseline. Daily averages and activity history use saved sessions because the baseline has no date information. To start with an empty profile, stop the server and set `legacyTotalSeconds` to `0` and `sessions` to `[]`.
 
-## 📄 License
+To use a different port:
+
+```bash
+PORT=4000 npm start
+```
+
+## Test
+
+```bash
+npm test
+```
+
+The test suite covers calculations, validation, atomic JSON persistence, session creation, target updates, and API error responses.
+
+## Data format
+
+`stats.json` is intentionally simple and local:
+
+```json
+{
+  "version": 1,
+  "targetHours": 200,
+  "legacyTotalSeconds": 50400,
+  "sessions": [
+    {
+      "id": "generated-uuid",
+      "label": "Write project outline",
+      "durationSeconds": 1500,
+      "startedAt": "2026-07-23T14:00:00.000Z",
+      "endedAt": "2026-07-23T14:25:00.000Z"
+    }
+  ]
+}
+```
+
+## API
+
+- `GET /api/stats` — calculated dashboard data
+- `POST /api/sessions` — validate and save a completed session
+- `PATCH /api/settings` — update `targetHours`
+
+The old `GET /stats` endpoint remains as a read-only compatibility alias.
+
+## Tech stack
+
+- Node.js and Express
+- Vanilla JavaScript
+- HTML and CSS
+- Node’s built-in test runner
+
+## License
+
 MIT
-
-## 🙌 Contributing
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
