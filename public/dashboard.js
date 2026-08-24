@@ -1,77 +1,281 @@
-const ranks = [
-  { name: "Iron",         minHours: 0,     color: "iron" },
-  { name: "Copper",       minHours: 10,    color: "copper" },
-  { name: "Bronze",       minHours: 20,    color: "bronze" },
-  { name: "Silver",       minHours: 40,    color: "silver" },
-  { name: "Gold",         minHours: 75,    color: "gold" },
-  { name: "Platinum",     minHours: 125,   color: "platinum" },
-  { name: "Titanium",     minHours: 200,   color: "titanium" },
-  { name: "Crystal",      minHours: 300,   color: "crystal" },
-  { name: "Pearl",        minHours: 400,   color: "pearl" },
-  { name: "Sapphire",     minHours: 500,   color: "sapphire" },
-  { name: "Ruby",         minHours: 600,   color: "ruby" },
-  { name: "Emerald",      minHours: 750,   color: "emerald" },
-  { name: "Diamond",      minHours: 900,   color: "diamond" },
-  { name: "Obsidian",     minHours: 1050,  color: "obsidian" },
-  { name: "Jade",         minHours: 1200,  color: "jade" },
-  { name: "Amethyst",     minHours: 1350,  color: "amethyst" },
-  { name: "Moonstone",    minHours: 1500,  color: "moonstone" },
-  { name: "Meteorite",    minHours: 1700,  color: "meteorite" },
-  { name: "Unobtainium",  minHours: 2000,  color: "unobtainium" }
-];
+const TIMER_KEY = 'noto.activeTimer.v1';
+const elements = Object.fromEntries([
+  'app-message', 'timer-state', 'timer-display', 'timer-ring-progress', 'session-note',
+  'start-button', 'pause-button', 'resume-button', 'finish-button', 'cancel-button',
+  'rank-badge', 'rank-name', 'rank-message', 'rank-progress', 'total-hours',
+  'current-streak', 'best-streak', 'today-duration', 'today-sessions',
+  'total-duration', 'total-sessions', 'avg-7', 'avg-30', 'avg-total',
+  'target-hours', 'target-progress', 'target-copy', 'edit-target-button',
+  'target-form', 'target-input', 'cancel-target-button', 'activity-list',
+  'history-count', 'header-date'
+].map(id => [id, document.getElementById(id)]));
 
-function getCurrentRank(totalHours) {
-  return ranks.reduce((acc, rank) => {
-    return totalHours >= rank.minHours ? rank : acc;
-  }, ranks[0]);
+let stats = null;
+let tickHandle = null;
+let timerState = readTimer();
+
+function idleTimer() {
+  return { status: 'idle', startedAt: null, resumedAt: null, accumulatedMs: 0, note: '' };
 }
 
-fetch('/stats')
-  .then(res => res.json())
-  .then(data => {
+function readTimer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TIMER_KEY));
+    if (saved && ['running', 'paused'].includes(saved.status) && Number.isFinite(saved.accumulatedMs)) return saved;
+  } catch (_error) {
+    localStorage.removeItem(TIMER_KEY);
+  }
+  return idleTimer();
+}
 
-    const newRank = getCurrentRank(data.totalHours);
+function persistTimer() {
+  if (timerState.status === 'idle') localStorage.removeItem(TIMER_KEY);
+  else localStorage.setItem(TIMER_KEY, JSON.stringify(timerState));
+}
 
-    data.rank = newRank;
+function elapsedMs() {
+  const runningMs = timerState.status === 'running' ? Math.max(0, Date.now() - Date.parse(timerState.resumedAt)) : 0;
+  return Math.max(0, timerState.accumulatedMs + runningMs);
+}
 
-    document.getElementById('rank-name').textContent = newRank.name;
-    document.getElementById('level-bar').className = `${newRank.color}`
-    document.getElementById('total-hours').textContent = data.totalHours + 'h';
-    document.getElementById('day-streak').textContent = data.streak.current;
-    document.getElementById('best-streak').textContent = data.streak.best;
-    document.getElementById('daily-quote').textContent = "Focus on the process, not just the outcome";
-    document.getElementById('avg-7').textContent = data.averages.last7Days + 'h';
-    document.getElementById('avg-30').textContent = data.averages.last30Days + 'h';
-    document.getElementById('avg-total').textContent = data.averages.totalAvg + 'h';
-    document.getElementById('today-sessions').textContent = data.today.sessions;
-    document.getElementById('today-duration').textContent = data.today.durationMinutes + 'm';
-    document.getElementById('total-sessions').textContent = data.totalSessions;
-    document.getElementById('total-duration').textContent = data.totalHours + 'h';
-    document.getElementById('target-hours').textContent = data.targetHours;
+function formatClock(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  return hours
+    ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+    : `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+}
 
-    // Compute progress %
-    const targetProgress = data.totalHours && data.targetHours
-        ? Math.min((data.totalHours / data.targetHours) * 100, 100)
-        : 0;
-    document.getElementById('target-progress').style.width = targetProgress + '%';
-    console.log(targetProgress);
+function formatDuration(seconds, includeSeconds = false) {
+  const wholeSeconds = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(wholeSeconds / 3600);
+  const minutes = Math.floor((wholeSeconds % 3600) / 60);
+  if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+  if (minutes) return `${minutes}m`;
+  return includeSeconds && wholeSeconds ? `${wholeSeconds}s` : '0m';
+}
 
-    // Optionally, add CSS rank-based color
-    document.getElementById('target-progress').classList.add(data.rank.color);
-    document.querySelector('.badge-custom').classList.add(data.rank.color);
+function formatAverage(hours) {
+  return formatDuration(hours * 3600);
+}
 
-    const currentIndex = ranks.findIndex(rank => rank.name === newRank.name);
-    const nextRank = ranks[currentIndex + 1]
+function showMessage(message, type = 'error') {
+  elements['app-message'].textContent = message;
+  elements['app-message'].className = `message${type === 'success' ? ' success' : ''}`;
+  elements['app-message'].hidden = false;
+  elements['app-message'].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 
-    let message = '';
-    if(nextRank) {
-        const hoursLeft = Math.max(0, nextRank.minHours - data.totalHours);
-        message = `${hoursLeft}h to reach ${nextRank.name}`;
-    } else {
-        message = `You've reached the highest rank: ${newRank.name}!`;
-    }
+function clearMessage() {
+  elements['app-message'].hidden = true;
+  elements['app-message'].textContent = '';
+}
 
-    
-    document.getElementById('rank-message').textContent = message;
-  })
-  .catch(error => console.error('Error loading stats:', error));
+async function request(url, options) {
+  const response = await fetch(url, options);
+  let body = {};
+  try { body = await response.json(); } catch (_error) { /* handled below */ }
+  if (!response.ok) throw new Error(body.error || 'Noto could not complete that request.');
+  return body;
+}
+
+function renderTimer() {
+  const milliseconds = elapsedMs();
+  elements['timer-display'].textContent = formatClock(milliseconds);
+  const circumference = 653.45;
+  const minuteProgress = (milliseconds % 60000) / 60000;
+  elements['timer-ring-progress'].style.strokeDashoffset = String(circumference * (1 - minuteProgress));
+  const running = timerState.status === 'running';
+  const paused = timerState.status === 'paused';
+  elements['timer-state'].textContent = running ? 'Focusing' : paused ? 'Paused' : 'Ready';
+  elements['timer-state'].className = `status-pill${running ? ' active' : paused ? ' paused' : ''}`;
+  elements['start-button'].hidden = running || paused;
+  elements['pause-button'].hidden = !running;
+  elements['resume-button'].hidden = !paused;
+  elements['finish-button'].hidden = !running && !paused;
+  elements['cancel-button'].hidden = !running && !paused;
+  elements['session-note'].disabled = running || paused;
+  if ((running || paused) && elements['session-note'].value !== timerState.note) elements['session-note'].value = timerState.note || '';
+  clearInterval(tickHandle);
+  if (running) tickHandle = setInterval(renderTimer, 250);
+}
+
+function startTimer() {
+  clearMessage();
+  const now = new Date().toISOString();
+  timerState = { status: 'running', startedAt: now, resumedAt: now, accumulatedMs: 0, note: elements['session-note'].value.trim() };
+  persistTimer();
+  renderTimer();
+}
+
+function pauseTimer() {
+  timerState.accumulatedMs = elapsedMs();
+  timerState.status = 'paused';
+  timerState.resumedAt = null;
+  persistTimer();
+  renderTimer();
+}
+
+function resumeTimer() {
+  timerState.status = 'running';
+  timerState.resumedAt = new Date().toISOString();
+  persistTimer();
+  renderTimer();
+}
+
+function resetTimer() {
+  timerState = idleTimer();
+  persistTimer();
+  elements['session-note'].value = '';
+  renderTimer();
+}
+
+async function finishTimer() {
+  clearMessage();
+  const durationSeconds = Math.floor(elapsedMs() / 1000);
+  if (durationSeconds < 1) {
+    showMessage('Focus for at least one second before finishing the session.');
+    return;
+  }
+  setTimerBusy(true);
+  try {
+    const result = await request('/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        durationSeconds,
+        startedAt: timerState.startedAt,
+        endedAt: new Date().toISOString(),
+        note: timerState.note
+      })
+    });
+    resetTimer();
+    renderStats(result.stats);
+    showMessage(`Session saved — ${formatDuration(durationSeconds, true)} of focused work.`, 'success');
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    setTimerBusy(false);
+  }
+}
+
+function setTimerBusy(busy) {
+  ['pause-button', 'resume-button', 'finish-button', 'cancel-button'].forEach(id => { elements[id].disabled = busy; });
+}
+
+function cancelTimer() {
+  const duration = formatDuration(elapsedMs() / 1000, true);
+  resetTimer();
+  showMessage(`Session canceled${duration !== '0m' ? ` after ${duration}` : ''}. Nothing was saved.`, 'success');
+}
+
+function renderStats(data) {
+  stats = data;
+  elements['rank-name'].textContent = data.rank.name;
+  elements['rank-badge'].className = `rank-badge ${data.rank.color}`;
+  elements['rank-message'].textContent = data.rank.nextName ? `${data.rank.hoursToNext}h to ${data.rank.nextName}` : 'Highest rank achieved';
+  elements['rank-progress'].style.width = `${data.rank.progress}%`;
+  elements['total-hours'].textContent = formatDuration(data.totalSeconds);
+  elements['current-streak'].textContent = data.streak.current;
+  elements['best-streak'].textContent = data.streak.best;
+  elements['today-duration'].textContent = formatDuration(data.today.seconds);
+  elements['today-sessions'].textContent = `${data.today.sessions} ${data.today.sessions === 1 ? 'session' : 'sessions'}`;
+  elements['total-duration'].textContent = formatDuration(data.totalSeconds);
+  elements['total-sessions'].textContent = `${data.totalSessions} ${data.totalSessions === 1 ? 'session' : 'sessions'}`;
+  elements['avg-7'].textContent = formatAverage(data.averages.last7DaysHours);
+  elements['avg-30'].textContent = formatAverage(data.averages.last30DaysHours);
+  elements['avg-total'].textContent = formatAverage(data.averages.allTimeHours);
+  elements['target-hours'].textContent = data.targetHours;
+  elements['target-input'].value = data.targetHours;
+  elements['target-progress'].style.width = `${data.targetProgress}%`;
+  elements['target-copy'].textContent = `${Math.round(data.targetProgress)}% complete · ${formatDuration(data.totalSeconds)} logged`;
+  renderActivity(data.activity);
+}
+
+function renderActivity(activity) {
+  elements['history-count'].textContent = `${stats.totalSessions} ${stats.totalSessions === 1 ? 'session' : 'sessions'}`;
+  elements['activity-list'].replaceChildren();
+  if (!activity.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'Finish your first focus session and it will appear here.';
+    elements['activity-list'].append(empty);
+    return;
+  }
+  activity.forEach(session => {
+    const row = document.createElement('div');
+    row.className = 'activity-item';
+    const icon = document.createElement('span');
+    icon.className = 'activity-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '✓';
+    const main = document.createElement('div');
+    main.className = 'activity-main';
+    const title = document.createElement('strong');
+    title.textContent = session.note || 'Focus session';
+    const date = document.createElement('span');
+    date.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(session.endedAt));
+    main.append(title, date);
+    const time = document.createElement('div');
+    time.className = 'activity-time';
+    const duration = document.createElement('strong');
+    duration.textContent = formatDuration(session.durationSeconds, true);
+    const label = document.createElement('span');
+    label.textContent = 'completed';
+    time.append(duration, label);
+    row.append(icon, main, time);
+    elements['activity-list'].append(row);
+  });
+}
+
+async function loadStats() {
+  try {
+    renderStats(await request('/api/stats'));
+  } catch (error) {
+    showMessage(`Could not load your focus data. ${error.message}`);
+  }
+}
+
+function showTargetForm(show) {
+  elements['target-form'].hidden = !show;
+  elements['edit-target-button'].hidden = show;
+  if (show) {
+    elements['target-input'].value = stats.targetHours;
+    elements['target-input'].focus();
+  }
+}
+
+async function saveTarget(event) {
+  event.preventDefault();
+  clearMessage();
+  const submit = elements['target-form'].querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    const data = await request('/api/target', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetHours: Number(elements['target-input'].value) })
+    });
+    renderStats(data);
+    showTargetForm(false);
+    showMessage('Focus target updated.', 'success');
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+elements['start-button'].addEventListener('click', startTimer);
+elements['pause-button'].addEventListener('click', pauseTimer);
+elements['resume-button'].addEventListener('click', resumeTimer);
+elements['finish-button'].addEventListener('click', finishTimer);
+elements['cancel-button'].addEventListener('click', cancelTimer);
+elements['edit-target-button'].addEventListener('click', () => showTargetForm(true));
+elements['cancel-target-button'].addEventListener('click', () => showTargetForm(false));
+elements['target-form'].addEventListener('submit', saveTarget);
+elements['header-date'].textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+renderTimer();
+loadStats();

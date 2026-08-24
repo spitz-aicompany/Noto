@@ -1,66 +1,61 @@
 # Noto
 
-Noto is a minimalist productivity timer and focus tracker built for students, deep workers, and anyone looking to level up their consistency.
+Noto is a local-first focus timer and progress dashboard built with Node, Express, and vanilla JavaScript. The timer lives directly on the dashboard, so starting focused work and seeing its impact are part of one workflow.
 
-🎯 Track your sessions  
-⏳ Watch your progress grow  
-🏆 Unlock levels based on total focused hours  
-📈 View activity streaks and daily averages  
-💬 Get daily motivation quotes  
-💎 Climb from Iron to Unobtainium
+## Features
 
----
+- Start, pause, resume, finish, or cancel a focus session from the dashboard
+- Restore an in-progress timer after a reload or accidental tab close
+- Persist completed sessions to JSON using queued, atomic writes
+- Calculate today/all-time totals, 7-day and 30-day daily averages, current/best streaks, rank progress, target progress, and recent activity
+- Edit the long-term focus target with client- and server-side validation
+- Responsive, keyboard-accessible UI with visible loading, validation, save, and error states
 
-## 🚀 Features
+## Run locally
 
-- **Timer & Session Tracker**  
-  Log your focused work time by sessions.
-
-- **Dynamic Rank System**  
-  Progress through ranks like *Iron → Diamond → Unobtainium* based on total hours.
-
-- **Activity Insights**  
-  See your 7-day, 30-day, and all-time average focus stats.
-
-- **Motivational Quotes**  
-  Random inspirational quotes keep you going every day.
-
-- **Streaks**  
-  Maintain your daily momentum with streak counters.
-
----
-
-## 🛠 Tech Stack
-
-- **Frontend**: HTML, CSS (Bootstrap 5), Vanilla JS  
-- **Backend**: Node.js, Express  
-- **Live Stats**: JSON storage + custom dashboard  
-- **Extras**: Inspirational Quotes from [`inspirational-quotes`](https://www.npmjs.com/package/inspirational-quotes)
-
----
-
-## 📦 Installation
+Requirements: Node.js 18 or newer.
 
 ```bash
-git clone https://github.com/yourusername/noto.git
-cd noto
 npm install
-node server.js
+npm start
 ```
-Then open http://localhost:3000 in your browser.
 
-## ✨ Screenshots
-<!-- Optionally add screenshots or SVG of the dashboard -->
+Open [http://localhost:3000](http://localhost:3000).
 
-## 🧠 Future Plans
-- Electron desktop version
-- Telegram login & sync
-- GitHub-style activity heatmap
-- Real-time peer study with WebRTC
-- Cloud sync (optional)
+## Use Noto
 
-## 📄 License
-MIT
+1. Optionally describe what you are working on.
+2. Select **Start focus**. Pause and resume as needed.
+3. Select **Finish & save** to add the elapsed time to your dashboard, or **Cancel** to discard it.
+4. Use **Edit target** to change your long-term hours goal.
 
-## 🙌 Contributing
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Only finished sessions are recorded. Active timer state is held in browser storage so it can survive a reload; completed sessions and the target are stored in `stats.json`. The `baselineSeconds` value preserves totals imported from Noto's earlier data format but does not create fictional activity history.
+
+## Data and API
+
+`stats.json` uses this shape:
+
+```json
+{
+  "version": 1,
+  "targetHours": 200,
+  "baselineSeconds": 50400,
+  "sessions": []
+}
+```
+
+The app exposes:
+
+- `GET /api/stats` — calculated dashboard data
+- `POST /api/sessions` — validate and save a completed session
+- `PUT /api/target` — validate and update the hours target
+
+Writes go to a temporary file and are renamed into place only after completion. Updates are queued to avoid overlapping writes.
+
+## Tests
+
+```bash
+npm test
+```
+
+The test suite covers metric calculation, streak behavior, rank/target progress, request validation, and on-disk API persistence.

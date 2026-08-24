@@ -1,163 +1,133 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-
+<!doctype html>
+<html lang="en">
 <head>
-	<meta charset="utf-8">
-	<title>Focus Tracker</title>
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-
-	<!-- Fonts & Icons -->
-	<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-
-	<!-- Style -->
-	<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a09">
+  <title>Noto — Focus, made visible</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-	<div class="container py-4">
-		<div class="row g-4">
-			<!-- LEFT CARD -->
-			<div class="col-12 col-lg-6">
-				<div class="card-custom p-4 h-100">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Noto dashboard">
+      <span class="brand-mark" aria-hidden="true">N</span>
+      <span>Noto</span>
+    </a>
+    <p class="header-date" id="header-date"></p>
+  </header>
 
-					<div class="d-flex align-items-start mb-3">
-						<button class="badge-custom"><i class="fa-regular fa-star fa-lg text-white"></i></button>
-						<div>
-							<div class="svg-glow-blob mx-5"></div>
-							<h5 id="rank-name" class="fw-bold ms-3 mb-1">Diamond</h5>
-							<div class="ms-3">
-								<h3 class="small"><span id="total-hours" class="badge text-bg-dark">NaN</span>
-								<span id="rank-message" class="ms-4 shade smaller fw-bold"> 10 hours left to bronze</span>
-								</h3>
-							</div>
-						</div>
-					</div>
-					<div class="progress mb-4" style="height: 6px;">
-						<div id="level-bar" class="progress-bar" style="width: 50%;" role="progressbar" aria-valuenow="50"
-							aria-valuemin="0" aria-valuemax="100"></div>
-					</div>
-					<div class="row text-center mb-4">
-						<div class="col">
-							<i class="fa-solid fa-fire fa-lg text-warning"></i>
-							<div id="day-streak" class="fw-bold fs-3 text-warning">11</div>
-							<div class="small shade">DAY STREAK</div>
-						</div>
-						<div class="col">
-							<i class="fa-solid fa-trophy fa-lg text-warning"></i>
-							<div id="best-streak" class="fw-bold fs-3 text-warning">11</div>
-							<div class="small shade">BEST STREAK</div>
-						</div>
-					</div>
+  <main class="dashboard">
+    <section class="welcome" aria-labelledby="welcome-title">
+      <p class="eyebrow"><span class="live-dot"></span> YOUR FOCUS SPACE</p>
+      <h1 id="welcome-title">Make this moment count.</h1>
+      <p>Start a session, stay with the work, and let Noto keep the score.</p>
+    </section>
 
-					<div class="mb-3">
-						<div class="d-flex align-items-center mb-1">
-							<i class="fa-solid fa-circle fa-2xs me-2" style="color: #db2777;"></i>
-							<span class="small shade">DAILY MOTIVATION</span>
-						</div>
-						<div id="daily-quote" class="fst-italic small shade px-1"></div>
-					</div>
+    <div id="app-message" class="message" role="status" aria-live="polite" hidden></div>
 
-					<div>
-						<div class="d-flex align-items-center mb-2">
-							<i class="fa-solid fa-circle fa-2xs me-2" style="color: #34d399;"></i>
-							<span class="small shade">FOCUS SIGHTS</span>
-						</div>
-						<div class="row text-center">
-							<div class="col">
-								<div class="small shade mb-1"><i class="fa-solid fa-circle fa-2xs me-2"
-										style="color: #34d399;"></i>7 DAYS AVG</div>
-								<div id="avg-7" class="fw-bold text-success">3h 45m</div>
-							</div>
-							<div class="col">
-								<div class="small shade mb-1"><i class="fa-solid fa-circle fa-2xs me-2"
-										style="color: #68a3f0;"></i>30 DAYS AVG</div>
-								<div id="avg-30" class="fw-bold text-primary">NaN</div>
-							</div>
-							<div class="col">
-								<div class="small shade mb-1"><i class="fa-solid fa-circle fa-2xs me-2"
-										style="color: #8c75fa;"></i>TOTAL AVG</div>
-								<div id="avg-total" class="fw-bold" style="color: #8c75fa;">NaN</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
+    <section class="primary-grid">
+      <article class="panel timer-panel" aria-labelledby="timer-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">FOCUS TIMER</p>
+            <h2 id="timer-title">Ready when you are</h2>
+          </div>
+          <span id="timer-state" class="status-pill">Ready</span>
+        </div>
 
-			<!-- RIGHT SIDE (STACKED CARDS) -->
-			<div class="col-12 col-lg-6">
-				<div class="d-flex flex-column gap-4 h-100">
+        <div class="timer-wrap">
+          <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="ring-track" cx="120" cy="120" r="104"></circle>
+            <circle id="timer-ring-progress" class="ring-progress" cx="120" cy="120" r="104"></circle>
+          </svg>
+          <div class="timer-time">
+            <span id="timer-display">00:00</span>
+            <span>elapsed focus</span>
+          </div>
+        </div>
 
-					<!-- RIGHT TOP CARD -->
-					<div class="card-custom p-4">
-						<div class="mb-3">
-							<i class="fa-regular fa-clock me-2" style="color: #34d399;"></i>Today's Focus
-						</div>
-						<div class="row text-center">
-							<div class="col">
-								<div class="small shade mb-1">
-									<i class="fa-solid fa-circle fa-2xs me-2" style="color: #34d399;"></i>SESSIONS
-								</div>
-								<div id="today-sessions" class="fw-bold fs-3 text-success">NaN</div>
-							</div>
-							<div class="col">
-								<div class="small shade mb-1">
-									<i class="fa-solid fa-circle fa-2xs me-2" style="color: #68a3f0;"></i>DURATION
-								</div>
-								<div id="today-duration" class="fw-bold fs-3 text-primary">NaN</div>
-							</div>
-						</div>
-					</div>
+        <label class="field-label" for="session-note">What are you focusing on? <span>Optional</span></label>
+        <input id="session-note" class="text-input" type="text" maxlength="80" placeholder="e.g. Finish the project outline" autocomplete="off">
 
-					<!-- RIGHT BOTTOM CARD -->
-					<div class="card-custom p-4">
-						<div class="mb-3">
-							<i class="fa-solid fa-chart-line me-2" style="color: #8c75fa;"></i>Total Progress
-						</div>
-						<div class="row text-center mb-3">
-							<div class="col">
-								<div class="small shade mb-1">
-									<i class="fa-solid fa-circle fa-2xs me-2" style="color: #8c75fa;"></i>SESSIONS
-								</div>
-								<div id="total-sessions" class="fw-bold fs-3" style="color: #8c75fa;">0</div>
-							</div>
-							<div class="col">
-								<div class="small shade mb-1">
-									<i class="fa-solid fa-circle fa-2xs me-2" style="color: #db2777;"></i>HOURS
-								</div>
-								<div id="total-duration" class="fw-bold fs-3" style="color: #db2777;">253h 34m</div>
-							</div>
-						</div>
-						<div>
-							<div class="d-flex align-items-center mb-2">
-								<i class="fa-solid fa-bullseye me-2" style="color: #34d399;"></i>
-								<div>
-									<div class="small shade">TARGET HOURS</div>
-									<div id="target-hours" class="fw-bold">NaN</div>
-								</div>
-							</div>
-							<div class="progress mb-2" style="height: 6px;">
-								<div id="target-progress" class="progress-bar" style="width: 50%;" role="progressbar"
-									aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
-							</div>
-							<div class="small shade">PROGRESS</div>
-						</div>
-					</div>
+        <div class="timer-actions">
+          <button id="start-button" class="button button-primary" type="button">Start focus</button>
+          <button id="pause-button" class="button button-secondary" type="button" hidden>Pause</button>
+          <button id="resume-button" class="button button-primary" type="button" hidden>Resume</button>
+          <button id="finish-button" class="button button-primary" type="button" hidden>Finish &amp; save</button>
+          <button id="cancel-button" class="button button-quiet" type="button" hidden>Cancel</button>
+        </div>
+        <p class="timer-help" id="timer-help">Your session is saved only when you finish it.</p>
+      </article>
 
-				</div>
-			</div>
+      <aside class="panel progress-panel" aria-labelledby="progress-title">
+        <div class="rank-header">
+          <div id="rank-badge" class="rank-badge">✦</div>
+          <div>
+            <p class="eyebrow">CURRENT RANK</p>
+            <h2 id="progress-title"><span id="rank-name">—</span></h2>
+          </div>
+        </div>
+        <div class="progress-copy">
+          <strong id="total-hours">0h</strong>
+          <span id="rank-message">Loading progress…</span>
+        </div>
+        <div class="progress-track" aria-label="Rank progress">
+          <span id="rank-progress"></span>
+        </div>
 
+        <div class="stat-pair">
+          <div><span class="stat-icon warm">↗</span><strong id="current-streak">0</strong><small>day streak</small></div>
+          <div><span class="stat-icon violet">◆</span><strong id="best-streak">0</strong><small>best streak</small></div>
+        </div>
 
-			<!-- ACTIVITY CARD -->
-			<div class="col-12">
-				<div class="card-custom p-4 text-center">
-					Activity History
-				</div>
-			</div>
-		</div>
-	</div>
-	<script src="dashboard.js"></script>
+        <blockquote>“Small, protected blocks of attention become meaningful work.”</blockquote>
+      </aside>
+    </section>
+
+    <section class="metrics-grid" aria-label="Focus summary">
+      <article class="panel metric-card accent-green">
+        <p>Today's focus</p><strong id="today-duration">0m</strong><span id="today-sessions">0 sessions</span>
+      </article>
+      <article class="panel metric-card accent-blue">
+        <p>Total focus</p><strong id="total-duration">0m</strong><span id="total-sessions">0 sessions</span>
+      </article>
+      <article class="panel averages-card">
+        <p class="eyebrow">DAILY AVERAGES</p>
+        <div class="average-row"><span>7 days</span><strong id="avg-7">0m</strong></div>
+        <div class="average-row"><span>30 days</span><strong id="avg-30">0m</strong></div>
+        <div class="average-row"><span>All time</span><strong id="avg-total">0m</strong></div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel target-panel" aria-labelledby="target-title">
+        <div class="panel-heading compact">
+          <div><p class="eyebrow">LONG-TERM TARGET</p><h2 id="target-title"><span id="target-hours">—</span> focused hours</h2></div>
+          <button id="edit-target-button" class="text-button" type="button">Edit target</button>
+        </div>
+        <div class="progress-track target-track" aria-label="Target progress"><span id="target-progress"></span></div>
+        <p id="target-copy" class="subtle">Set a destination, then focus on the next session.</p>
+        <form id="target-form" class="target-form" hidden>
+          <label for="target-input">Target hours</label>
+          <input id="target-input" class="text-input" type="number" min="1" max="10000" step="0.5" required>
+          <button class="button button-primary" type="submit">Save</button>
+          <button id="cancel-target-button" class="button button-quiet" type="button">Cancel</button>
+        </form>
+      </article>
+
+      <article class="panel activity-panel" aria-labelledby="activity-title">
+        <div class="panel-heading compact">
+          <div><p class="eyebrow">RECENT ACTIVITY</p><h2 id="activity-title">Focus history</h2></div>
+          <span class="history-count" id="history-count">0 sessions</span>
+        </div>
+        <div id="activity-list" class="activity-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer>Built for focused work. Your data stays in this Noto installation.</footer>
+  <script src="dashboard.js" defer></script>
 </body>
-
 </html>
